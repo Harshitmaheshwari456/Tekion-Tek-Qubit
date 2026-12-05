@@ -1,0 +1,15 @@
+# python
+backend/.venv/
+__pycache__/
+backend/app/data/servicepulse.db
+backend/app/data/etd_model.pkl
+
+# node
+frontend/node_modules/
+frontend/dist/
+
+# editor / os
+.vscode/
+.idea/
+.DS_Store
+*.log

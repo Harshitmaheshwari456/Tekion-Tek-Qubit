@@ -1,0 +1,224 @@
+{
+  "TOYOTA RAV4 2022": {
+    "pad_front": {
+      "label": "Front brake pads",
+      "unit": "mm",
+      "min": 1.0,
+      "monitor": 3.0,
+      "new": 11.0,
+      "safety": true,
+      "op_code": "R&R FRT PAD/RTR"
+    },
+    "pad_rear": {
+      "label": "Rear brake pads",
+      "unit": "mm",
+      "min": 1.0,
+      "monitor": 3.0,
+      "new": 10.0,
+      "safety": true,
+      "op_code": "R&R RR PAD"
+    },
+    "rotor_front": {
+      "label": "Front brake rotors",
+      "unit": "mm",
+      "min": 26.0,
+      "monitor": 26.5,
+      "new": 28.0,
+      "safety": true,
+      "op_code": "R&R FRT PAD/RTR"
+    },
+    "tire_tread": {
+      "label": "Tire tread depth",
+      "unit": "/32\"",
+      "min": 2.0,
+      "monitor": 4.0,
+      "new": 10.0,
+      "safety": true,
+      "op_code": "4 TIRE REPL"
+    },
+    "battery": {
+      "label": "Battery health",
+      "unit": "% CCA",
+      "min": 60.0,
+      "monitor": 75.0,
+      "new": 100.0,
+      "safety": false,
+      "op_code": "REPL BATT"
+    },
+    "cabin_filter": {
+      "label": "Cabin air filter",
+      "unit": "% life",
+      "min": 10.0,
+      "monitor": 25.0,
+      "new": 100.0,
+      "safety": false,
+      "op_code": "REPL CABIN FLTR"
+    },
+    "engine_filter": {
+      "label": "Engine air filter",
+      "unit": "% life",
+      "min": 10.0,
+      "monitor": 25.0,
+      "new": 100.0,
+      "safety": false,
+      "op_code": "REPL ENG AIR FLTR"
+    },
+    "wiper": {
+      "label": "Wiper blades",
+      "unit": "% life",
+      "min": 10.0,
+      "monitor": 30.0,
+      "new": 100.0,
+      "safety": false,
+      "op_code": "WIPER INSERTS"
+    }
+  },
+  "HONDA CR-V 2021": {
+    "pad_front": {
+      "label": "Front brake pads",
+      "unit": "mm",
+      "min": 1.6,
+      "monitor": 3.0,
+      "new": 10.5,
+      "safety": true,
+      "op_code": "R&R FRT PAD/RTR"
+    },
+    "pad_rear": {
+      "label": "Rear brake pads",
+      "unit": "mm",
+      "min": 1.6,
+      "monitor": 3.0,
+      "new": 9.5,
+      "safety": true,
+      "op_code": "R&R RR PAD"
+    },
+    "rotor_front": {
+      "label": "Front brake rotors",
+      "unit": "mm",
+      "min": 23.0,
+      "monitor": 23.5,
+      "new": 25.0,
+      "safety": true,
+      "op_code": "R&R FRT PAD/RTR"
+    },
+    "tire_tread": {
+      "label": "Tire tread depth",
+      "unit": "/32\"",
+      "min": 2.0,
+      "monitor": 4.0,
+      "new": 10.0,
+      "safety": true,
+      "op_code": "4 TIRE REPL"
+    },
+    "battery": {
+      "label": "Battery health",
+      "unit": "% CCA",
+      "min": 60.0,
+      "monitor": 75.0,
+      "new": 100.0,
+      "safety": false,
+      "op_code": "REPL BATT"
+    },
+    "cabin_filter": {
+      "label": "Cabin air filter",
+      "unit": "% life",
+      "min": 10.0,
+      "monitor": 25.0,
+      "new": 100.0,
+      "safety": false,
+      "op_code": "REPL CABIN FLTR"
+    },
+    "engine_filter": {
+      "label": "Engine air filter",
+      "unit": "% life",
+      "min": 10.0,
+      "monitor": 25.0,
+      "new": 100.0,
+      "safety": false,
+      "op_code": "REPL ENG AIR FLTR"
+    },
+    "wiper": {
+      "label": "Wiper blades",
+      "unit": "% life",
+      "min": 10.0,
+      "monitor": 30.0,
+      "new": 100.0,
+      "safety": false,
+      "op_code": "WIPER INSERTS"
+    }
+  },
+  "FORD F-150 2020": {
+    "pad_front": {
+      "label": "Front brake pads",
+      "unit": "mm",
+      "min": 1.5,
+      "monitor": 3.0,
+      "new": 12.0,
+      "safety": true,
+      "op_code": "R&R FRT PAD/RTR"
+    },
+    "pad_rear": {
+      "label": "Rear brake pads",
+      "unit": "mm",
+      "min": 1.5,
+      "monitor": 3.0,
+      "new": 12.0,
+      "safety": true,
+      "op_code": "R&R RR PAD"
+    },
+    "rotor_front": {
+      "label": "Front brake rotors",
+      "unit": "mm",
+      "min": 32.0,
+      "monitor": 32.5,
+      "new": 34.0,
+      "safety": true,
+      "op_code": "R&R FRT PAD/RTR"
+    },
+    "tire_tread": {
+      "label": "Tire tread depth",
+      "unit": "/32\"",
+      "min": 2.0,
+      "monitor": 4.0,
+      "new": 12.0,
+      "safety": true,
+      "op_code": "4 TIRE REPL"
+    },
+    "battery": {
+      "label": "Battery health",
+      "unit": "% CCA",
+      "min": 60.0,
+      "monitor": 75.0,
+      "new": 100.0,
+      "safety": false,
+      "op_code": "REPL BATT"
+    },
+    "cabin_filter": {
+      "label": "Cabin air filter",
+      "unit": "% life",
+      "min": 10.0,
+      "monitor": 25.0,
+      "new": 100.0,
+      "safety": false,
+      "op_code": "REPL CABIN FLTR"
+    },
+    "engine_filter": {
+      "label": "Engine air filter",
+      "unit": "% life",
+      "min": 10.0,
+      "monitor": 25.0,
+      "new": 100.0,
+      "safety": false,
+      "op_code": "REPL ENG AIR FLTR"
+    },
+    "wiper": {
+      "label": "Wiper blades",
+      "unit": "% life",
+      "min": 10.0,
+      "monitor": 30.0,
+      "new": 100.0,
+      "safety": false,
+      "op_code": "WIPER INSERTS"
+    }
+  }
+}
