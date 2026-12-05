@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from . import dms, qa
 from .etd_model import EtdModel, RoFeatures
-from .spec_matcher import check_against_spec, explain, extract_measurements, op_code_to_plain
+from .spec_matcher import SPECS, check_against_spec, explain, extract_measurements, op_code_to_plain
 
 DEBOUNCE_SECONDS = 90          # bay/tech churn inside this window is one update
 ADVISOR_GATE_DOLLARS = 500.0   # estimates above this wait for an advisor
@@ -507,6 +507,7 @@ class Engine:
 
     def shop_state(self) -> dict:
         return {**self.shop, "dms_online": self.dms_online, "queued_events": len(self.queued_events), "now": self.iso(),
+                "scenarios_running": sorted(self._scenario_running),
                 "clock_offset_minutes": int(self.clock_offset.total_seconds() // 60),
                 "model_card": self.model.model_card()}
 
@@ -525,40 +526,75 @@ class Engine:
         self._seed()
 
     async def run_scenario(self, ro_id: str, step_seconds: float = 2.5):
-        """Auto-plays the first half of a visit up to the MPI upload. We stop there so the
-        advisor approval and the customer decision can be done live on stage."""
+        """Plays the visit forward from wherever the RO is. We stop at the points where a
+        human has to act (advisor approval, customer decision) so those can be done live."""
+        ro = self.ros[ro_id]
         if ro_id in self._scenario_running:
-            await self.log(ro_id, "scripted visit already running, ignoring second click", "info")
-            return
-        if self.ros[ro_id]["stage"] != "CHECK_IN":
-            await self.log(ro_id, "scripted visit only runs from Check-in. Press Reset first.", "info")
+            await self.log(ro_id, "scripted visit already running", "info")
             return
         self._scenario_running.add(ro_id)
+        await self.broadcast({"type": "shop", "shop": self.shop_state()})
         try:
-            await self._scenario_steps(ro_id, step_seconds)
+            stage = ro["stage"]
+            if stage == "CHECK_IN":
+                await self._scenario_intake(ro, step_seconds)
+            elif stage in ("BAY", "INSPECTION", "AWAITING_APPROVAL"):
+                card = ro["mpi_cards"][-1] if ro["mpi_cards"] else None
+                if card and card["status"] in ("PENDING_ADVISOR", "BLOCKED_MISMATCH"):
+                    await self.log(ro_id, "waiting on the advisor: open /advisor and decide on the card", "done")
+                elif card and card["status"] == "SENT_TO_CUSTOMER":
+                    await self.log(ro_id, "waiting on the customer: open the phone view and tap Approve or Not today", "done")
+                else:
+                    await self.log(ro_id, "nothing scripted for this point, use the event buttons", "done")
+            elif stage in ("PARTS_REPAIR", "QC"):
+                await self._scenario_finish(ro, step_seconds)
+            else:
+                await self.log(ro_id, "visit is complete. Press Reset to run it again", "done")
         finally:
             self._scenario_running.discard(ro_id)
+            await self.broadcast({"type": "shop", "shop": self.shop_state()})
 
-    async def _scenario_steps(self, ro_id: str, step_seconds: float):
+    async def _scenario_intake(self, ro: dict, step: float):
+        ro_id = ro["id"]
         await self.log(ro_id, "scripted visit started", "info")
         await self.ingest(ro_id, "KEY_TAGGED")
-        await asyncio.sleep(step_seconds)
+        await asyncio.sleep(step)
         await self.ingest(ro_id, "BAY_DISPATCH", {"bay": 4, "tech": "J. Alvarez"})
-        await asyncio.sleep(step_seconds / 2)
+        await asyncio.sleep(step / 2)
         # these three should get debounced
         await self.ingest(ro_id, "TECH_CLOCK_IN")
         await self.ingest(ro_id, "TECH_CLOCK_OUT")
         await self.ingest(ro_id, "BAY_DISPATCH", {"bay": 6})
-        await asyncio.sleep(step_seconds)
-        await self.ingest(ro_id, "MPI_MEDIA_UPLOAD", {
-            "transcript": "Okay, front pads are at 2 millimeters, rotors measure 26.8 millimeters, "
-                          "tires at 6 thirty-seconds all around, battery tested 82 percent. Recommend front pads and rotors.",
-            "media_url": "tech-clip-front-brakes.mp4"})
-        card = self.ros[ro_id]["mpi_cards"][-1]
+        await asyncio.sleep(step)
+
+        # rotor thickness differs per make, so read a "fine" value off this vehicle's spec table
+        spec = SPECS[ro["vehicle"]["key"]]
+        rotor_ok = round(spec["rotor_front"]["monitor"] + 0.3, 1)
+        transcript = (f"Okay, front pads are at 2 millimeters, rotors measure {rotor_ok} millimeters, "
+                      "tires at 6 thirty-seconds all around, battery tested 82 percent. Recommend front pads and rotors.")
+        await self.ingest(ro_id, "MPI_MEDIA_UPLOAD", {"transcript": transcript, "media_url": "tech-clip-front-brakes.mp4"})
+
+        card = ro["mpi_cards"][-1]
         if card["status"] == "PENDING_ADVISOR":
-            nxt = "card is waiting in the Advisor queue -> go to /advisor and press Approve & send"
+            nxt = "card is waiting in the Advisor queue -> /advisor, Approve & send. Then approve on the phone and press Continue"
         elif card["status"] == "BLOCKED_MISMATCH":
             nxt = "card blocked for a spec mismatch -> see /advisor"
         else:
-            nxt = "card went straight to the customer -> open the customer page and approve"
-        await self.log(ro_id, f"scripted visit finished. {nxt}", "done")
+            nxt = "card went straight to the customer -> approve on the phone, then press Continue"
+        await self.log(ro_id, f"intake done. {nxt}", "done")
+
+    async def _scenario_finish(self, ro: dict, step: float):
+        ro_id = ro["id"]
+        await self.log(ro_id, "continuing scripted visit", "info")
+        if ro["stage"] == "PARTS_REPAIR":
+            if ro["parts_hold"]:
+                await self.ingest(ro_id, "PARTS_ARRIVED")
+                await asyncio.sleep(step)
+            await self.ingest(ro_id, "REPAIR_COMPLETE")
+            await asyncio.sleep(step)
+        await self.ingest(ro_id, "QC_PASS")
+        await asyncio.sleep(step / 2)
+        await self.ingest(ro_id, "WASH_COMPLETE")
+        await asyncio.sleep(step / 2)
+        await self.ingest(ro_id, "VEHICLE_READY")
+        await self.log(ro_id, "visit complete, vehicle is ready. Press Reset to start over", "done")

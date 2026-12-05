@@ -31,15 +31,13 @@ const EVENTS: { type: string; label: string; payload?: Record<string, unknown>; 
 ]
 
 export default function DealerView() {
-  const { ros, shop, gateway } = useLive()
+  const { ros, shop } = useLive()
   const list = Object.values(ros)
   const [sel, setSel] = useState<string>('RO-48213')
   const ro = ros[sel]
   const fire = async (type: string, payload?: Record<string, unknown>) => { await api.event(sel, type, payload) }
-  const [running, setRunning] = useState(false)
-  const runScenario = async () => { setRunning(true); await api.scenario(sel) }
-  // the server posts a "done" line when the scripted visit finishes
-  useEffect(() => { if (gateway[0]?.level === 'done') setRunning(false) }, [gateway])
+  const running = shop?.scenarios_running.includes(sel) ?? false
+  const script = ro ? scriptButton(ro, running) : null
 
   if (!shop) return <div className="p-8 text-ink-500">Connecting to ServicePulse…</div>
   return (
@@ -83,7 +81,8 @@ export default function DealerView() {
       {/* Event controls */}
       <div className="col-span-5 space-y-3">
         {ro && <Panel title={`${ro.id} · ${ro.vehicle.display}`} right={<div className="flex gap-2">
-          <button className="btn-primary btn-sm" disabled={running} onClick={runScenario}>{running ? <span className="w-3 h-3 rounded-full border-2 border-white/40 border-t-white animate-spin" /> : <Play size={13} />} {running ? 'Running…' : 'Run scripted visit'}</button>
+          {script && <button className="btn-primary btn-sm" disabled={script.disabled} title={script.hint} onClick={() => api.scenario(ro.id)}>
+            {running ? <span className="w-3 h-3 rounded-full border-2 border-white/40 border-t-white animate-spin" /> : <Play size={13} />} {script.label}</button>}
           <button className="btn-ghost btn-sm" onClick={() => api.reset()}><RotateCcw size={13} /> Reset</button></div>}>
           <StageRail stage={ro.stage} />
           <div className="grid grid-cols-3 gap-3 mt-5 text-xs">
@@ -119,6 +118,20 @@ export default function DealerView() {
       </div>
     </div>
   )
+}
+
+// what the scripted-visit button should say for the RO's current point in the visit
+function scriptButton(ro: RO, running: boolean) {
+  if (running) return { label: 'Running…', disabled: true, hint: '' }
+  const card = ro.mpi_cards[ro.mpi_cards.length - 1]
+  switch (ro.stage) {
+    case 'CHECK_IN': return { label: 'Run scripted visit', disabled: false, hint: 'Check-in → bay → inspection' }
+    case 'BAY': case 'INSPECTION': case 'AWAITING_APPROVAL':
+      if (card?.status === 'SENT_TO_CUSTOMER') return { label: 'Waiting for customer', disabled: true, hint: 'Approve or decline on the phone view' }
+      return { label: 'Waiting for advisor', disabled: true, hint: 'Decide on the card in /advisor' }
+    case 'PARTS_REPAIR': case 'QC': return { label: 'Continue scripted visit', disabled: false, hint: 'Parts → repair → QC → ready' }
+    default: return { label: 'Visit complete', disabled: true, hint: 'Press Reset to run again' }
+  }
 }
 
 function GatewayLog() {
@@ -181,6 +194,7 @@ function MpiUpload({ ro, onFire }: { ro: RO; onFire: (t: string, p?: Record<stri
         {preview.checks.length === 0 && <span className="text-ink-500">No measurements detected yet…</span>}
       </div>}
       <button className="btn-primary mt-3 w-full justify-center" onClick={() => onFire('MPI_MEDIA_UPLOAD', { transcript: text, media_url: 'tech-clip-front-brakes.mp4' })}><Upload size={15} /> Upload MPI clip + transcript</button>
+      <p className="text-[11px] text-ink-500 mt-2 text-center">Creates the inspection card. Over $500, safety items and mismatches go to the Advisor queue; small items go straight to the customer. Works at any stage, no scripted visit needed.</p>
     </Panel>
   )
 }

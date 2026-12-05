@@ -44,7 +44,7 @@ export interface RO {
 }
 export interface Shop {
   bays_total: number; bays_occupied: number; techs_on_shift: number; techs_available: number
-  dms_online: boolean; queued_events: number; now: string; clock_offset_minutes: number
+  dms_online: boolean; queued_events: number; now: string; clock_offset_minutes: number; scenarios_running: string[]
   model_card: { algorithm: string; training_rows: number; holdout_accuracy: number; holdout_mae_minutes: number; features: string[]; feature_importance: Record<string, number>; blend: string; note: string }
 }
 export interface InboxItem { id: string; ro_id: string; at: string; kind: 'HANDOFF' | 'SHUTTLE' | 'QUESTION'; text: string; resolved: boolean }
